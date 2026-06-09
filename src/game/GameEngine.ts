@@ -333,6 +333,12 @@ export class GameEngine {
         }
         this.state.score += STREAK_BONUS * (this.state.currentStreak - 1)
         this._freeRunway(aircraft)
+      } else {
+        aircraft.status = 'approaching'
+        aircraft.path = []
+        aircraft.pathIndex = 0
+        aircraft.speed = 0
+        this._freeRunway(aircraft)
       }
     } else if (aircraft.intent === 'takeoff') {
       const atEdge = this.isPointAtEdge({ x: aircraft.x, y: aircraft.y })
@@ -347,6 +353,12 @@ export class GameEngine {
         this.state.score += STREAK_BONUS * (this.state.currentStreak - 1)
         this._freeRunway(aircraft)
         this._freeParkingSpot(aircraft.id)
+      } else {
+        aircraft.status = 'approaching'
+        aircraft.path = []
+        aircraft.pathIndex = 0
+        aircraft.speed = 0
+        this._freeRunway(aircraft)
       }
     }
   }
@@ -387,10 +399,17 @@ export class GameEngine {
     this.state.warnings = []
     const aircrafts = this.state.aircrafts
 
+    for (const ac of aircrafts) {
+      ac.warningLevel = 'none'
+    }
+
     for (let i = 0; i < aircrafts.length; i++) {
+      const a = aircrafts[i]
+      if (a.status === 'parked' || a.status === 'completed' || a.status === 'emergency') continue
       for (let j = i + 1; j < aircrafts.length; j++) {
-        const a = aircrafts[i]
         const b = aircrafts[j]
+        if (b.status === 'parked' || b.status === 'completed' || b.status === 'emergency') continue
+
         const dist = distance({ x: a.x, y: a.y }, { x: b.x, y: b.y })
 
         if (dist < COLLISION_RADIUS) {
@@ -413,6 +432,16 @@ export class GameEngine {
         }
       }
     }
+
+    for (const ac of aircrafts) {
+      if (ac.status === 'completed' || ac.status === 'emergency') continue
+      if (ac.warningLevel !== 'none') continue
+      if (ac.fuel <= FUEL_CRITICAL_THRESHOLD) {
+        ac.warningLevel = 'critical'
+      } else if (ac.fuel <= FUEL_WARNING_THRESHOLD) {
+        ac.warningLevel = 'low'
+      }
+    }
   }
 
   consumeFuel(aircraft: AircraftData, dt: number): void {
@@ -432,12 +461,6 @@ export class GameEngine {
     }
 
     aircraft.fuel -= aircraft.fuelRate * multiplier * dt * 60
-
-    if (aircraft.fuel <= FUEL_CRITICAL_THRESHOLD) {
-      aircraft.warningLevel = 'critical'
-    } else if (aircraft.fuel <= FUEL_WARNING_THRESHOLD) {
-      aircraft.warningLevel = 'low'
-    }
 
     if (aircraft.fuel <= 0) {
       aircraft.fuel = 0
@@ -478,6 +501,20 @@ export class GameEngine {
       const runway = this._findBestRunwayForLanding(aircraft)
       if (runway) {
         runway.status = 'landing'
+        runway.assignedAircraftId = aircraft.id
+        aircraft.runwayId = runway.id
+      }
+    } else if (aircraft.status === 'taxiing') {
+      aircraft.speed = aircraft.maxSpeed * 0.5
+
+      this._freeRunway(aircraft)
+      aircraft.runwayId = null
+
+      const runway = aircraft.intent === 'land'
+        ? this._findBestRunwayForLanding(aircraft)
+        : this._findBestRunwayForTakeoff(aircraft)
+      if (runway) {
+        runway.status = aircraft.intent === 'land' ? 'landing' : 'takeoff'
         runway.assignedAircraftId = aircraft.id
         aircraft.runwayId = runway.id
       }
