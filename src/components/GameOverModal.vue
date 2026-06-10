@@ -1,7 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useGameStore } from '../stores/gameStore'
 
 const store = useGameStore()
+
+const topLeaderboard = computed(() => {
+  return store.state.leaderboard.slice(0, 5)
+})
+
+const isCurrentEntry = computed(() => {
+  return (entry: { score: number; date: string; difficulty: number; dispatched: number }) => {
+    return entry.score === store.state.score && store.state.isGameOver
+  }
+})
 </script>
 
 <template>
@@ -34,6 +45,27 @@ const store = useGameStore()
           新纪录！
         </div>
 
+        <div v-if="topLeaderboard.length > 0" class="leaderboard">
+          <div class="leaderboard-title">排行榜</div>
+          <div class="leaderboard-header">
+            <span class="lb-rank">#</span>
+            <span class="lb-score">分数</span>
+            <span class="lb-date">日期</span>
+            <span class="lb-dispatched">调度</span>
+          </div>
+          <div
+            v-for="(entry, index) in topLeaderboard"
+            :key="index"
+            class="leaderboard-row"
+            :class="{ current: isCurrentEntry(entry) }"
+          >
+            <span class="lb-rank">{{ index + 1 }}</span>
+            <span class="lb-score">{{ entry.score }}</span>
+            <span class="lb-date">{{ entry.date }}</span>
+            <span class="lb-dispatched">{{ entry.dispatched }}</span>
+          </div>
+        </div>
+
         <button class="restart-btn" @click="store.resetGame()">
           重新开始
         </button>
@@ -60,7 +92,9 @@ const store = useGameStore()
   border-radius: 16px;
   padding: 36px 44px;
   text-align: center;
-  min-width: 360px;
+  min-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
   box-shadow: 0 0 60px rgba(0, 255, 136, 0.08), 0 0 120px rgba(0, 0, 0, 0.5);
 }
 
@@ -126,6 +160,78 @@ const store = useGameStore()
 @keyframes record-pulse {
   0%, 100% { opacity: 0.7; }
   50% { opacity: 1; text-shadow: 0 0 10px rgba(255, 170, 0, 0.5); }
+}
+
+.leaderboard {
+  margin-bottom: 24px;
+  border-top: 1px solid rgba(0, 255, 136, 0.1);
+  padding-top: 16px;
+}
+
+.leaderboard-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  color: rgba(0, 255, 136, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.leaderboard-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 1fr;
+  gap: 4px;
+  padding: 0 8px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.leaderboard-header span {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.3);
+  text-transform: uppercase;
+}
+
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 1fr;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  transition: background 0.2s ease;
+}
+
+.leaderboard-row:hover {
+  background: rgba(0, 255, 136, 0.04);
+}
+
+.leaderboard-row.current {
+  background: rgba(0, 255, 136, 0.1);
+  border: 1px solid rgba(0, 255, 136, 0.2);
+}
+
+.lb-rank {
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.lb-score {
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  color: #00ff88;
+}
+
+.lb-date {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.lb-dispatched {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .restart-btn {
