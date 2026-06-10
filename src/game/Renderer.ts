@@ -945,8 +945,9 @@ export class Renderer {
     ctx.fillText(`${state.totalDispatched}`, hx, 15)
     hx += ctx.measureText(`${state.totalDispatched}`).width + 16
 
-    const minutes = Math.floor(state.elapsedTime / 60)
-    const seconds = Math.floor(state.elapsedTime % 60)
+    const totalSeconds = Math.floor(state.elapsedTime / 1000)
+    const minutes = Math.floor(totalSeconds / 60)
+    const seconds = totalSeconds % 60
     ctx.fillStyle = 'rgba(200,200,255,0.55)'
     ctx.fillText(`TIME`, hx, 15)
     hx += 36

@@ -580,13 +580,15 @@ export class GameEngine {
     }
 
     if (aircraft.status === 'holding') {
-      aircraft.holdTimer += dt
+      aircraft.holdTimer += dt * 60
       const airport = this.state.airports.find((a) => a.id === aircraft.airportId)
       if (airport) {
         const holdAngle = aircraft.holdTimer * HOLD_PATTERN_SPEED
-        const baseX = airport.x + aircraft.controlZone === 'approach' ? airport.approachRadius * 0.7 : airport.areaRadius * 0.5
-        aircraft.x = airport.x + Math.cos(holdAngle) * HOLD_PATTERN_RADIUS + baseX * 0.3
-        aircraft.y = airport.y + Math.sin(holdAngle) * HOLD_PATTERN_RADIUS
+        const offsetDist = aircraft.controlZone === 'approach' ? airport.approachRadius * 0.7 : airport.areaRadius * 0.5
+        const holdCenterX = airport.x + Math.cos(Math.atan2(aircraft.y - airport.y, aircraft.x - airport.x)) * offsetDist
+        const holdCenterY = airport.y + Math.sin(Math.atan2(aircraft.y - airport.y, aircraft.x - airport.x)) * offsetDist
+        aircraft.x = holdCenterX + Math.cos(holdAngle) * HOLD_PATTERN_RADIUS
+        aircraft.y = holdCenterY + Math.sin(holdAngle) * HOLD_PATTERN_RADIUS
         aircraft.angle = holdAngle + Math.PI / 2
       }
       return
